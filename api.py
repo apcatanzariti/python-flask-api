@@ -1,11 +1,13 @@
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_restful import Resource, Api, reqparse, fields, marshal_with, abort
+from flask_cors import CORS
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
 db = SQLAlchemy(app)
 api = Api(app)
+CORS(app, origins=['http://localhost:3000'])
 
 class UserModel(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -16,8 +18,8 @@ class UserModel(db.Model):
         return f"User(name = {self.name}, email = {self.email})"
 
 user_args = reqparse.RequestParser()
-user_args.add_argument('name', type=str, required=True, help="Name cannot be blank.")
-user_args.add_argument('email', type=str, required=True, help="Email cannot be blank.")
+user_args.add_argument('name', type=str, required=True, help="Name is required and must be unique.")
+user_args.add_argument('email', type=str, required=True, help="Email is required and must be unique.")
 
 userFields = {
     'id': fields.Integer,
@@ -35,6 +37,10 @@ class Users(Resource):
     def post(self):
         args = user_args.parse_args()
         user = UserModel(name=args['name'], email=args['email'])
+        # need to handle if user with same name or email exists
+        # existing_user = UserModel.query.filter((UserModel.name == args['name']) | (UserModel.email == args['email'])).first()
+        # if existing_user:
+            # abort("User with the same name or email already exists")
         db.session.add(user)
         db.session.commit()
         users = UserModel.query.all()
@@ -77,4 +83,4 @@ def home():
     return "<h1>Flask REST API</h1>"
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)
